@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YT Downloader & Trimmer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.08);
+            --glass-border: rgba(255, 255, 255, 0.15);
+            --primary: #FF004D;
+            --secondary: #700B97;
+            --text-main: #ffffff;
+            --accent: #f6d365;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Outfit', sans-serif;
+            min-height: 100vh;
+            background: radial-gradient(circle at top right, #1a1a2e, #16213e, #0f3460);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            overflow-x: hidden;
+        }
+        .container {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 3rem;
+            width: 100%;
+            max-width: 650px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            text-align: center;
+            background: linear-gradient(135deg, #FF004D 0%, #f6d365 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+        }
+        p.subtitle {
+            text-align: center;
+            color: rgba(255,255,255,0.6);
+            margin-bottom: 2rem;
+            font-size: 1.1rem;
+        }
+        .input-group {
+            position: relative;
+            margin-bottom: 2rem;
+        }
+        input[type="text"], input[type="time"], input[type="number"] {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 1.2rem;
+            color: white;
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.1rem;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+        input:focus {
+            border-color: var(--primary);
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 15px rgba(255, 0, 77, 0.2);
+        }
+        .metadata-card {
+            display: none;
+            margin-top: 2rem;
+            animation: slideIn 0.5s ease-out forwards;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .video-info {
+            display: flex;
+            gap: 1.5rem;
+            background: rgba(0,0,0,0.2);
+            padding: 1rem;
+            border-radius: 16px;
+            margin-bottom: 2rem;
+        }
+        .thumbnail {
+            width: 180px;
+            height: 100px;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 1px solid var(--glass-border);
+        }
+        .info-content {
+            flex: 1;
+        }
+        .video-title {
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .video-duration {
+            font-size: 0.9rem;
+            color: var(--accent);
+        }
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .format-selector {
+            display: flex;
+            gap: 0.5rem;
+            background: rgba(255,255,255,0.05);
+            padding: 0.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+        }
+        .format-btn {
+            flex: 1;
+            padding: 0.8rem;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            background: transparent;
+            color: rgba(255,255,255,0.6);
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .format-btn.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 10px rgba(255, 0, 77, 0.3);
+        }
+        .trim-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+        .time-input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .time-label {
+            font-size: 0.85rem;
+            color: rgba(255,255,255,0.7);
+            font-weight: 600;
+        }
+        .download-btn {
+            width: 100%;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            border: none;
+            color: white;
+            padding: 1.2rem;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 20px rgba(255, 0, 77, 0.2);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .download-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 30px rgba(255, 0, 77, 0.4);
+        }
+        .download-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .loader {
+            display: none;
+            width: 24px;
+            height: 24px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .status-msg {
+            text-align: center;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            color: var(--accent);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Antigravity YT</h1>
+        <p class="subtitle">Download & Trim YouTube Videos instantly</p>
+
+        <div class="input-group">
+            <input type="text" id="youtube-url" placeholder="Paste YouTube link here..." autocomplete="off">
+        </div>
+
+        <div id="metadata" class="metadata-card">
+            <div class="video-info">
+                <img id="thumb" class="thumbnail" src="" alt="Thumbnail">
+                <div class="info-content">
+                    <div id="title" class="video-title">Video Title</div>
+                    <div id="duration" class="video-duration">Duration: 0:00</div>
+                </div>
+            </div>
+
+            <div class="options-grid">
+                <div class="time-input-group">
+                    <label class="time-label">Format</label>
+                    <div class="format-selector">
+                        <button class="format-btn active" onclick="setFormat('mp4')">MP4</button>
+                        <button class="format-btn" onclick="setFormat('mp3')">MP3</button>
+                    </div>
+                </div>
+                <div class="time-input-group">
+                    <label class="time-label">Trimming</label>
+                    <div class="trim-controls">
+                        <input type="text" id="start-time" placeholder="00:00:00" value="00:00:00">
+                        <input type="text" id="end-time" placeholder="End">
+                    </div>
+                </div>
+            </div>
+
+            <button id="main-btn" class="download-btn" onclick="handleDownload()">
+                <span id="btn-text">Download</span>
+                <div id="btn-loader" class="loader"></div>
+            </button>
+            <div id="status" class="status-msg"></div>
+        </div>
+    </div>
+
+    <script>
+        let videoData = null;
+        let selectedFormat = 'mp4';
+        const urlInput = document.getElementById('youtube-url');
+        const metadataCard = document.getElementById('metadata');
+        const mainBtn = document.getElementById('main-btn');
+        const btnText = document.getElementById('btn-text');
+        const btnLoader = document.getElementById('btn-loader');
+        const statusMsg = document.getElementById('status');
+
+        urlInput.addEventListener('input', async (e) => {
+            const url = e.target.value.trim();
+            if (url.includes('youtube.com/') || url.includes('youtu.be/')) {
+                fetchInfo(url);
+            }
+        });
+
+        async function fetchInfo(url) {
+            statusMsg.textContent = "Fetching video details...";
+            try {
+                const response = await fetch('/api/info', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url })
+                });
+                const data = await response.json();
+                if (data.error) throw new Error(data.error);
+
+                videoData = data;
+                document.getElementById('thumb').src = data.thumbnail;
+                document.getElementById('title').textContent = data.title;
+                document.getElementById('duration').textContent = `Duration: ${data.duration_string}`;
+                document.getElementById('end-time').value = data.duration_string;
+                
+                metadataCard.style.display = 'block';
+                statusMsg.textContent = "";
+            } catch (err) {
+                statusMsg.textContent = "Error: " + err.message;
+            }
+        }
+
+        function setFormat(fmt) {
+            selectedFormat = fmt;
+            document.querySelectorAll('.format-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.textContent.toLowerCase() === fmt);
+            });
+        }
+
+        async function handleDownload() {
+            const url = urlInput.value.trim();
+            const start = document.getElementById('start-time').value;
+            const end = document.getElementById('end-time').value;
+
+            setLoading(true, "Processing...");
+
+            try {
+                const response = await fetch('/api/download', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        url,
+                        format: selectedFormat,
+                        start,
+                        end
+                    })
+                });
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.error || "Download failed");
+                }
+
+                // Handle file download
+                const blob = await response.blob();
+                const downloadUrl = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = downloadUrl;
+                a.download = videoData.title.replace(/[/\\?%*:|"<>]/g, '-') + '.' + selectedFormat;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                
+                setLoading(false, "Download Complete!");
+            } catch (err) {
+                setLoading(false, "Error: " + err.message);
+            }
+        }
+
+        function setLoading(isLoading, text) {
+            mainBtn.disabled = isLoading;
+            btnText.style.display = isLoading ? 'none' : 'inline';
+            btnLoader.style.display = isLoading ? 'block' : 'none';
+            statusMsg.textContent = text;
+        }
+    </script>
+</body>
+</html>
